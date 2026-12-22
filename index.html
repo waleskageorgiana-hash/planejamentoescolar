@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Planejamento Escolar — Demo</title>
+  <title>Planejamento &amp; Operações — Demo</title>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -385,7 +385,7 @@
 </head>
 <body>
   <header>
-    <h1>📘 Planejamento Escolar</h1>
+    <h1>📘 Planejamento &amp; Operações</h1>
     <div class="toolbar">
       <button type="button" id="btnLoadDemo">Carregar Demo</button>
       <button type="button" id="btnCopySummary">Copiar Resumo</button>
@@ -402,27 +402,27 @@
   <main class="container">
     <section class="left-col">
       <div class="card">
-        <h2>Turma &amp; Duração</h2>
+        <h2>Turma / Conta &amp; Capacidade</h2>
         <div class="grid-2">
           <label>
-            Turma
+            Turma / Conta
             <select id="classSelect"></select>
           </label>
           <label>
-            Duração da aula (min)
+            Capacidade / Duração (min)
             <input type="number" id="classDuration" min="15" max="480" step="5" />
           </label>
         </div>
 
         <details>
-          <summary>+ Cadastrar nova turma</summary>
+          <summary>+ Cadastrar nova turma ou conta</summary>
           <div class="grid-2" style="margin-top:10px">
             <label>
-              Nome da turma
-              <input type="text" id="newClassName" placeholder="Ex: 5º Ano B" />
+              Nome
+              <input type="text" id="newClassName" placeholder="Ex: Cliente X / 5º Ano B" />
             </label>
             <label>
-              Duração padrão (min)
+              Capacidade padrão (min)
               <input type="number" id="newClassDuration" value="50" min="15" max="480" step="5" />
             </label>
           </div>
@@ -470,30 +470,30 @@
     <section>
       <div class="card">
         <div class="print-only-header">
-          <h2 id="printTitle" style="margin:0 0 6px; font-size:1.3rem;">Plano de Aula</h2>
+          <h2 id="printTitle" style="margin:0 0 6px; font-size:1.3rem;">Plano de Aula / Ciclo</h2>
           <div id="printMeta" style="font-size:0.9rem; color:#333;"></div>
         </div>
 
-        <h2>Plano de Aula Atual</h2>
+        <h2>Plano / Ciclo Atual</h2>
         <div class="grid-3" style="margin-bottom:10px">
           <label>
-            Data da aula / Prazo
+            Data / Prazo (SLA)
             <input type="date" id="planDate" />
           </label>
           <label>
             Tema / Objetivo principal
-            <input type="text" id="planTopic" placeholder="Ex: Daily Routine & Vocabulário" />
+            <input type="text" id="planTopic" placeholder="Ex: Revisão de entregas e vocabulário" />
           </label>
           <label>
-            Código BNCC / Critério
-            <input type="text" id="planCriteria" placeholder="Ex: EF05LP01" />
+            Código / Critério (BNCC ou SLA)
+            <input type="text" id="planCriteria" placeholder="Ex: EF05LP01 / SLA 24h" />
           </label>
         </div>
 
         <div class="kpi-row">
           <div class="kpi"><span>Etapas</span><strong id="kpiSteps">0</strong></div>
           <div class="kpi"><span>Concluídas</span><strong id="kpiDone">0</strong></div>
-          <div class="kpi"><span>Em risco / Prazo</span><strong id="kpiRisk">0</strong></div>
+          <div class="kpi"><span>Em risco / SLA</span><strong id="kpiRisk">0</strong></div>
           <div class="kpi"><span>Tempo</span><strong id="kpiTime">0/50m</strong></div>
         </div>
 
@@ -512,7 +512,7 @@
       </div>
 
       <div class="card no-print">
-        <h2>Planos Salvos</h2>
+        <h2>Planos / Ciclos Salvos</h2>
         <div class="saved-plans" id="savedPlansList"></div>
       </div>
     </section>
@@ -520,7 +520,7 @@
 
   <footer>
     <span>Arquitetura: HTML/CSS/JS estático • Persistência em <code>localStorage</code> • Backup portável em JSON/CSV</span>
-    <span>Planejamento escolar com controle de prazos</span>
+    <span>Sem backend obrigatório (pronto para evoluir para Airtable/API)</span>
   </footer>
 
   <script>
@@ -558,12 +558,6 @@
       risk: 'Em risco',
       done: 'Concluído'
     };
-
-    function offsetDate(days = 0) {
-      const d = new Date();
-      d.setDate(d.getDate() + days);
-      return d.toISOString().slice(0, 10);
-    }
 
     function loadState() {
       try {
@@ -668,7 +662,7 @@
                     <span class="badge">${escapeHtml(s.category)}</span>
                     <span class="status-pill st-${escapeHtml(st)}">${STATUS_LABELS[st] || 'A fazer'}</span>
                     ${s.duration} min
-                    ${s.materials ? `• ${escapeHtml(s.materials)}` : ''} ${s.dueDate ? `• Prazo: ${escapeHtml(s.dueDate)}` : ''}
+                    ${s.materials ? `• ${escapeHtml(s.materials)}` : ''}
                   </div>
                 </div>
                 <div class="step-actions">
@@ -687,7 +681,7 @@
                 <input type="text" placeholder="Responsável" value="${escapeHtml(s.owner || '')}" onchange="updateStepField(${idx}, 'owner', this.value)" style="max-width:160px" />
                 <input type="date" value="${escapeHtml(s.dueDate || '')}" onchange="updateStepField(${idx}, 'dueDate', this.value)" />
               </div>
-              <textarea class="step-notes" placeholder="Observações, adaptação para a turma ou prazo de entrega..." onchange="updateStepField(${idx}, 'notes', this.value)">${escapeHtml(s.notes || '')}</textarea>
+              <textarea class="step-notes" placeholder="Observações, adaptação ou critério de handoff..." onchange="updateStepField(${idx}, 'notes', this.value)">${escapeHtml(s.notes || '')}</textarea>
             </div>
           `;
         }).join('');
@@ -715,19 +709,19 @@
       if (planned === 0) {
         status.textContent = 'Adicione etapas do catálogo ao lado.';
       } else if (planned < target - 5) {
-        status.textContent = `Faltam ${target - planned} min para completar a duração da aula.`;
+        status.textContent = `Faltam ${target - planned} min para completar a capacidade.`;
       } else if (planned <= target + 5) {
-        status.textContent = 'Duração bem ajustada.';
+        status.textContent = 'Capacidade bem ajustada.';
       } else {
         fill.classList.add('over');
-        status.textContent = `Excedeu em ${planned - target} min a duração da aula.`;
+        status.textContent = `Excedeu em ${planned - target} min a capacidade.`;
       }
 
       const cls = state.classes.find(c => c.id === state.currentPlan.classId);
       document.getElementById('printTitle').textContent =
-        state.currentPlan.topic ? `Plano — ${state.currentPlan.topic}` : 'Plano de Aula';
+        state.currentPlan.topic ? `Plano — ${state.currentPlan.topic}` : 'Plano de Aula / Ciclo';
       document.getElementById('printMeta').textContent =
-        `Turma: ${cls ? cls.name : ''} | Prazo: ${state.currentPlan.date || '-'} | BNCC: ${state.currentPlan.criteria || '-'} | Tempo: ${planned}/${target} min`;
+        `Conta/Turma: ${cls ? cls.name : ''} | Prazo: ${state.currentPlan.date || '-'} | Critério: ${state.currentPlan.criteria || '-'} | Tempo: ${planned}/${target} min`;
     }
 
     function renderSavedPlans() {
@@ -787,7 +781,7 @@
       if (!state.currentPlan.steps[idx]) return;
       state.currentPlan.steps[idx][field] = value;
       persist();
-      if (field === 'status' || field === 'dueDate') renderPlan();
+      if (field === 'status') renderPlan();
     }
 
     function loadSavedPlan(id) {
@@ -801,3 +795,239 @@
 
     function deleteSavedPlan(id) {
       state.savedPlans = state.savedPlans.filter(p => p.id !== id);
+      persist();
+      renderSavedPlans();
+    }
+
+    function buildMarkdownSummary() {
+      const cls = state.classes.find(c => c.id === state.currentPlan.classId);
+      const steps = state.currentPlan.steps || [];
+      const planned = steps.reduce((sum, s) => sum + Number(s.duration || 0), 0);
+      const lines = [
+        `# ${state.currentPlan.topic || 'Plano / Ciclo Operacional'}`,
+        `- Conta/Turma: ${cls ? cls.name : '-'}`,
+        `- Data/SLA: ${state.currentPlan.date || '-'}`,
+        `- Critério/BNCC: ${state.currentPlan.criteria || '-'}`,
+        `- Tempo: ${planned}/${state.currentPlan.duration} min`,
+        '',
+        '## Etapas'
+      ];
+      steps.forEach((s, i) => {
+        const st = STATUS_LABELS[s.status || 'todo'];
+        const owner = s.owner ? ` | Resp: ${s.owner}` : '';
+        const due = s.dueDate ? ` | Prazo: ${s.dueDate}` : '';
+        lines.push(`${i + 1}. [${st}] ${s.title} (${s.duration} min${owner}${due})`);
+        if (s.notes) lines.push(`   - Obs: ${s.notes}`);
+      });
+      return lines.join('\n');
+    }
+
+    // Eventos
+    document.getElementById('classSelect').addEventListener('change', e => {
+      const classId = e.target.value;
+      state.currentPlan.classId = classId;
+      const cls = state.classes.find(c => c.id === classId);
+      if (cls) {
+        state.currentPlan.duration = cls.duration;
+        document.getElementById('classDuration').value = cls.duration;
+      }
+      persist();
+      renderPlan();
+    });
+
+    document.getElementById('classDuration').addEventListener('change', e => {
+      state.currentPlan.duration = Math.max(15, Number(e.target.value) || 50);
+      persist();
+      renderPlan();
+    });
+
+    document.getElementById('planDate').addEventListener('change', e => {
+      state.currentPlan.date = e.target.value;
+      persist();
+      renderPlan();
+    });
+
+    document.getElementById('planTopic').addEventListener('input', e => {
+      state.currentPlan.topic = e.target.value;
+      persist();
+      renderPlan();
+    });
+
+    document.getElementById('planCriteria').addEventListener('input', e => {
+      state.currentPlan.criteria = e.target.value;
+      persist();
+      renderPlan();
+    });
+
+    document.getElementById('btnAddClass').addEventListener('click', () => {
+      const name = document.getElementById('newClassName').value.trim();
+      const duration = Math.max(15, Number(document.getElementById('newClassDuration').value) || 50);
+      if (!name) return alert('Informe o nome.');
+      const newCls = { id: uid('c'), name, duration };
+      state.classes.push(newCls);
+      state.currentPlan.classId = newCls.id;
+      state.currentPlan.duration = duration;
+      document.getElementById('newClassName').value = '';
+      persist();
+      renderClasses();
+      renderPlan();
+    });
+
+    document.getElementById('btnAddActivity').addEventListener('click', () => {
+      const title = document.getElementById('actTitle').value.trim();
+      const category = document.getElementById('actCategory').value;
+      const duration = Math.max(5, Number(document.getElementById('actDuration').value) || 15);
+      const materials = document.getElementById('actMaterials').value.trim();
+      if (!title) return alert('Informe o título.');
+      state.activities.unshift({ id: uid('a'), title, category, duration, materials });
+      document.getElementById('actTitle').value = '';
+      document.getElementById('actMaterials').value = '';
+      persist();
+      renderActivities();
+    });
+
+    document.getElementById('searchActivity').addEventListener('input', renderActivities);
+    document.getElementById('filterCategory').addEventListener('change', renderActivities);
+
+    document.getElementById('btnLoadDemo').addEventListener('click', () => {
+      const demoClassId = state.classes[0]?.id || 'c1';
+      state.currentPlan = {
+        id: null,
+        classId: demoClassId,
+        duration: 50,
+        date: new Date().toISOString().slice(0, 10),
+        topic: 'Onboarding & Revisão de SLA',
+        criteria: 'SLA 24h / EF05LP01',
+        steps: [
+          { id: uid('s'), title: 'Check-in de pendências e bloqueios', category: 'Aquecimento', duration: 10, materials: 'Quadro', status: 'done', owner: 'Ops Lead', dueDate: '', notes: 'Validado com o time.' },
+          { id: uid('s'), title: 'Revisão de entregas críticas do cliente', category: 'Conteúdo', duration: 20, materials: 'Checklist', status: 'doing', owner: 'Coordenação', dueDate: '', notes: 'Aguardando confirmação final.' },
+          { id: uid('s'), title: 'Ajuste de prazos e handoff', category: 'Avaliação', duration: 15, materials: 'Registro', status: 'risk', owner: 'Suporte', dueDate: '', notes: 'Risco de estouro se não houver retorno até 16h.' }
+        ]
+      };
+      persist();
+      renderClasses();
+      renderPlan();
+    });
+
+    document.getElementById('btnCopySummary').addEventListener('click', async () => {
+      const text = buildMarkdownSummary();
+      try {
+        await navigator.clipboard.writeText(text);
+        alert('Resumo copiado em Markdown!');
+      } catch {
+        prompt('Copie o resumo abaixo:', text);
+      }
+    });
+
+    document.getElementById('btnExportCsv').addEventListener('click', () => {
+      const cls = state.classes.find(c => c.id === state.currentPlan.classId);
+      const rows = [['Conta/Turma', 'Data/SLA', 'Tema', 'Critério', 'Ordem', 'Etapa', 'Status', 'Minutos', 'Responsável', 'Observações']];
+      (state.currentPlan.steps || []).forEach((s, i) => {
+        rows.push([
+          cls ? cls.name : '',
+          state.currentPlan.date || '',
+          state.currentPlan.topic || '',
+          state.currentPlan.criteria || '',
+          i + 1,
+          s.title,
+          STATUS_LABELS[s.status || 'todo'],
+          s.duration,
+          s.owner || '',
+          (s.notes || '').replace(/\r?\n/g, ' ')
+        ]);
+      });
+      const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `plano-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('btnNewPlan').addEventListener('click', () => {
+      const cls = state.classes.find(c => c.id === state.currentPlan.classId) || state.classes[0];
+      state.currentPlan = {
+        id: null,
+        classId: cls ? cls.id : '',
+        duration: cls ? cls.duration : 50,
+        date: new Date().toISOString().slice(0, 10),
+        topic: '',
+        criteria: '',
+        steps: []
+      };
+      persist();
+      renderClasses();
+      renderPlan();
+    });
+
+    document.getElementById('btnSavePlan').addEventListener('click', () => {
+      const snapshot = structuredClone(state.currentPlan);
+      if (!snapshot.id) snapshot.id = uid('plan');
+      state.currentPlan.id = snapshot.id;
+
+      const idx = state.savedPlans.findIndex(p => p.id === snapshot.id);
+      if (idx >= 0) state.savedPlans[idx] = snapshot;
+      else state.savedPlans.unshift(snapshot);
+
+      persist();
+      renderSavedPlans();
+      alert('Plano salvo com sucesso!');
+    });
+
+    document.getElementById('btnPrint').addEventListener('click', () => {
+      renderPlan();
+      window.print();
+    });
+
+    document.getElementById('btnExportBackup').addEventListener('click', () => {
+      const payload = { exportedAt: new Date().toISOString(), version: 2, data: state };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `backup-planejamentos-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    const backupInput = document.getElementById('inputBackupFile');
+    document.getElementById('btnImportBackup').addEventListener('click', () => {
+      backupInput.value = '';
+      backupInput.click();
+    });
+
+    backupInput.addEventListener('change', async e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        const importedState = parsed.data && typeof parsed.data === 'object' ? parsed.data : parsed;
+        if (!Array.isArray(importedState.classes) || !Array.isArray(importedState.activities)) {
+          throw new Error('Estrutura de backup inválida.');
+        }
+        if (!confirm('Isso substituirá os dados atuais pelos do backup. Continuar?')) return;
+        state = {
+          ...structuredClone(DEFAULT_STATE),
+          ...importedState,
+          currentPlan: { ...structuredClone(DEFAULT_STATE.currentPlan), ...(importedState.currentPlan || {}) }
+        };
+        persist();
+        renderClasses();
+        renderActivities();
+        renderPlan();
+        renderSavedPlans();
+        alert('Backup importado com sucesso!');
+      } catch (err) {
+        alert(`Não foi possível importar o backup: ${err.message}`);
+      }
+    });
+
+    renderClasses();
+    renderActivities();
+    renderPlan();
+    renderSavedPlans();
+  </script>
+</body>
+</html>
