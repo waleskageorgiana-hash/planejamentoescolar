@@ -348,7 +348,6 @@
   <header>
     <h1>📘 Planejamento Escolar</h1>
     <div class="toolbar">
-      <button id="btnDemoEscolar" type="button">Demo Escolar</button>
       <button class="accent" id="btnExportBackup" type="button">Exportar Backup</button>
       <button id="btnImportBackup" type="button">Importar Backup</button>
       <input type="file" id="inputBackupFile" accept="application/json,.json" style="display:none" />
@@ -508,12 +507,6 @@
 
     function cloneDefaultState() {
       return JSON.parse(JSON.stringify(DEFAULT_STATE));
-    }
-
-    function offsetDateISO(days = 0) {
-      const d = new Date();
-      d.setDate(d.getDate() + days);
-      return d.toISOString().slice(0, 10);
     }
 
     function loadState() {
@@ -734,10 +727,171 @@
     }
 
     // Eventos
-    document.getElementById('btnDemoEscolar').addEventListener('click', () => {
-      const hasSteps = Array.isArray(state.currentPlan.steps) && state.currentPlan.steps.length > 0;
-      if (hasSteps && !confirm('Substituir o plano atual pela demo escolar de fechamento bimestral? Os teus planos salvos continuam intactos.')) {
-        return;
+    document.getElementById('classSelect').addEventListener('change', e => {
+      const classId = e.target.value;
+      state.currentPlan.classId = classId;
+      const cls = state.classes.find(c => c.id === classId);
+      if (cls) {
+        state.currentPlan.duration = cls.duration;
+        document.getElementById('classDuration').value = cls.duration;
       }
+      persist();
+      renderPlan();
+    });
 
-      const demoClass = state.classes.find(c => /3º|5º|6º/i.test(c.name)) || state.classes
+    document.getElementById('classDuration').addEventListener('change', e => {
+      state.currentPlan.duration = Math.max(15, Number(e.target.value) || 50);
+      persist();
+      renderPlan();
+    });
+
+    document.getElementById('planDate').addEventListener('change', e => {
+      state.currentPlan.date = e.target.value;
+      persist();
+      renderPlan();
+    });
+
+    document.getElementById('planTopic').addEventListener('input', e => {
+      state.currentPlan.topic = e.target.value;
+      persist();
+      renderPlan();
+    });
+
+    document.getElementById('planBncc').addEventListener('input', e => {
+      state.currentPlan.bncc = e.target.value;
+      persist();
+      renderPlan();
+    });
+
+    document.getElementById('btnAddClass').addEventListener('click', () => {
+      const name = document.getElementById('newClassName').value.trim();
+      const duration = Math.max(15, Number(document.getElementById('newClassDuration').value) || 50);
+      if (!name) return alert('Informe o nome da turma.');
+      const newCls = { id: uid('c'), name, duration };
+      state.classes.push(newCls);
+      state.currentPlan.classId = newCls.id;
+      state.currentPlan.duration = duration;
+      document.getElementById('newClassName').value = '';
+      persist();
+      renderClasses();
+      renderPlan();
+    });
+
+    document.getElementById('btnAddActivity').addEventListener('click', () => {
+      const title = document.getElementById('actTitle').value.trim();
+      const category = document.getElementById('actCategory').value;
+      const duration = Math.max(5, Number(document.getElementById('actDuration').value) || 15);
+      const materials = document.getElementById('actMaterials').value.trim();
+      if (!title) return alert('Informe o título da atividade.');
+      state.activities.unshift({ id: uid('a'), title, category, duration, materials });
+      document.getElementById('actTitle').value = '';
+      document.getElementById('actMaterials').value = '';
+      persist();
+      renderActivities();
+    });
+
+    document.getElementById('searchActivity').addEventListener('input', renderActivities);
+    document.getElementById('filterCategory').addEventListener('change', renderActivities);
+
+    document.getElementById('btnNewPlan').addEventListener('click', () => {
+      const cls = state.classes.find(c => c.id === state.currentPlan.classId) || state.classes[0];
+      state.currentPlan = {
+        id: null,
+        classId: cls ? cls.id : '',
+        duration: cls ? cls.duration : 50,
+        date: new Date().toISOString().slice(0, 10),
+        topic: '',
+        bncc: '',
+        steps: []
+      };
+      persist();
+      renderClasses();
+      renderPlan();
+    });
+
+    document.getElementById('btnSavePlan').addEventListener('click', () => {
+      const snapshot = JSON.parse(JSON.stringify(state.currentPlan));
+      if (!snapshot.id) snapshot.id = uid('plan');
+      state.currentPlan.id = snapshot.id;
+
+      const idx = state.savedPlans.findIndex(p => p.id === snapshot.id);
+      if (idx >= 0) state.savedPlans[idx] = snapshot;
+      else state.savedPlans.unshift(snapshot);
+
+      persist();
+      renderSavedPlans();
+      alert('Plano salvo com sucesso!');
+    });
+
+    document.getElementById('btnPrint').addEventListener('click', () => {
+      renderPlan();
+      window.print();
+    });
+
+    // Exportar Backup JSON
+    document.getElementById('btnExportBackup').addEventListener('click', () => {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        version: 1,
+        data: state
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const today = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `backup-planejamentos-${today}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // Importar Backup JSON
+    const backupInput = document.getElementById('inputBackupFile');
+    document.getElementById('btnImportBackup').addEventListener('click', () => {
+      backupInput.value = '';
+      backupInput.click();
+    });
+
+    backupInput.addEventListener('change', async e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        const importedState = parsed.data && typeof parsed.data === 'object' ? parsed.data : parsed;
+
+        if (!Array.isArray(importedState.classes) || !Array.isArray(importedState.activities)) {
+          throw new Error('Estrutura de backup inválida.');
+        }
+
+        const ok = confirm('Isso substituirá as turmas, atividades e planos atuais pelos dados do backup. Deseja continuar?');
+        if (!ok) return;
+
+        const base = cloneDefaultState();
+        state = {
+          ...base,
+          ...importedState,
+          currentPlan: {
+            ...base.currentPlan,
+            ...(importedState.currentPlan || {})
+          }
+        };
+        persist();
+        renderClasses();
+        renderActivities();
+        renderPlan();
+        renderSavedPlans();
+        alert('Backup importado com sucesso!');
+      } catch (err) {
+        alert(`Não foi possível importar o backup: ${err.message}`);
+      }
+    });
+
+    // Inicialização
+    renderClasses();
+    renderActivities();
+    renderPlan();
+    renderSavedPlans();
+  </script>
+</body>
+</html>
