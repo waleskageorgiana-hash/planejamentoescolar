@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Planejamento Escolar Interativo</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-alt: #f9fafb;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --accent: #0f766e;
+      --border: #e5e7eb;
+      --danger: #dc2626;
+      --warn: #d97706;
+      --ok: #16a34a;
+      --radius: 10px;
+      --shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    button, select, input, textarea {
+      font: inherit;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      padding: 8px 11px;
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    button {
+      cursor: pointer;
+      font-weight: 600;
+      transition: background 0.15s ease, transform 0.05s ease;
+    }
+
+    button:active { transform: scale(0.99); }
+    button:hover { background: var(--surface-alt); }
+
+    button.primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    button.primary:hover { background: var(--primary-hover); }
+
+    button.accent {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    button.danger {
+      background: #fff;
+      color: var(--danger);
+      border-color: #fecaca;
+    }
+    button.danger:hover { background: #fef2f2; }
+
+    button.sm {
+      padding: 5px 8px;
+      font-size: 0.85rem;
+    }
+
+    .container {
+      max-width: 1320px;
+      margin: 20px auto;
+      padding: 0 16px 40px;
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .container { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .filters {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .activity-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 420px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .activity-item {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    .activity-item strong { display: block; font-size: 0.92rem; }
+    .meta { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      background: #e0e7ff;
+      color: #1e40af;
+      margin-right: 4px;
+    }
+
+    .time-bar {
+      background: #e5e7eb;
+      border-radius: 999px;
+      height: 10px;
+      overflow: hidden;
+      margin: 8px 0 6px;
+    }
+
+    .time-fill {
+      height: 100%;
+      background: var(--ok);
+      width: 0%;
+      transition: width 0.25s ease, background 0.25s ease;
+    }
+
+    .time-fill.warn { background: var(--warn); }
+    .time-fill.over { background: var(--danger); }
+
+    .plan-summary {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.9rem;
+      margin-bottom: 12px;
+    }
+
+    .plan-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .step-card {
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--primary);
+      border-radius: 8px;
+      padding: 12px;
+      background: #fff;
+    }
+
+    .step-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .step-actions { display: flex; gap: 6px; }
+
+    .step-notes {
+      width: 100%;
+      margin-top: 8px;
+      min-height: 54px;
+      font-size: 0.88rem;
+    }
+
+    .saved-plans {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .plan-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+    }
+
+    .plan-chip button {
+      border: none;
+      background: transparent;
+      padding: 0 3px;
+      font-weight: 700;
+    }
+
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 24px;
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+    }
+
+    details {
+      margin-top: 10px;
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+    }
+
+    summary {
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: var(--primary);
+    }
+
+    /* Impressão */
+    .print-only-header { display: none; }
+
+    @media print {
+      header, .left-col, .no-print, .step-actions { display: none !important; }
+      body { background: #fff; }
+      .container { display: block; max-width: 100%; margin: 0; padding: 0; }
+      .card { box-shadow: none; border: none; padding: 0; }
+      .print-only-header {
+        display: block;
+        border-bottom: 2px solid #111;
+        padding-bottom: 10px;
+        margin-bottom: 14px;
+      }
+      .step-card { break-inside: avoid; border: 1px solid #ccc; border-left: 4px solid #111; }
+      textarea { border: none; resize: none; padding: 0; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>📘 Planejamento Escolar</h1>
+    <div class="toolbar">
+      <button class="accent" id="btnExportBackup" type="button">Exportar Backup</button>
+      <button id="btnImportBackup" type="button">Importar Backup</button>
+      <input type="file" id="inputBackupFile" accept="application/json,.json" style="display:none" />
+      <button id="btnNewPlan" type="button">Novo Plano</button>
+      <button class="primary" id="btnSavePlan" type="button">Salvar Plano</button>
+      <button id="btnPrint" type="button">Imprimir / PDF</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Coluna Esquerda: Turmas e Banco de Atividades -->
+    <section class="left-col">
+      <div class="card">
+        <h2>Turmas &amp; Duração</h2>
+        <div class="grid-2">
+          <label>
+            Turma
+            <select id="classSelect"></select>
+          </label>
+          <label>
+            Duração da aula (min)
+            <input type="number" id="classDuration" min="15" max="240" step="5" />
+          </label>
+        </div>
+
+        <details>
+          <summary>+ Cadastrar nova turma</summary>
+          <div class="grid-2" style="margin-top:10px">
+            <label>
+              Nome da turma
+              <input type="text" id="newClassName" placeholder="Ex: 5º Ano B" />
+            </label>
+            <label>
+              Duração padrão (min)
+              <input type="number" id="newClassDuration" value="50" min="15" max="240" step="5" />
+            </label>
+          </div>
+          <button class="sm primary" id="btnAddClass" type="button" style="margin-top:8px">Adicionar Turma</button>
+        </details>
+      </div>
+
+      <div class="card">
+        <h2>Banco de Atividades</h2>
+        <div class="filters">
+          <input type="text" id="searchActivity" placeholder="Buscar atividade..." />
+          <select id="filterCategory">
+            <option value="">Todas as categorias</option>
+            <option value="Aquecimento">Aquecimento</option>
+            <option value="Conteúdo">Conteúdo</option>
+            <option value="Prática">Prática</option>
+            <option value="Jogo/Dinâmica">Jogo/Dinâmica</option>
+            <option value="Avaliação">Avaliação</option>
+          </select>
+        </div>
+
+        <div class="activity-list" id="activityList"></div>
+
+        <details>
+          <summary>+ Adicionar atividade ao banco</summary>
+          <div style="display:flex; flex-direction:column; gap:8px; margin-top:10px">
+            <input type="text" id="actTitle" placeholder="Título da atividade" />
+            <div class="grid-2">
+              <select id="actCategory">
+                <option value="Aquecimento">Aquecimento</option>
+                <option value="Conteúdo">Conteúdo</option>
+                <option value="Prática">Prática</option>
+                <option value="Jogo/Dinâmica">Jogo/Dinâmica</option>
+                <option value="Avaliação">Avaliação</option>
+              </select>
+              <input type="number" id="actDuration" placeholder="Minutos" value="15" min="5" max="120" step="5" />
+            </div>
+            <input type="text" id="actMaterials" placeholder="Materiais necessários (opcional)" />
+            <button class="sm primary" id="btnAddActivity" type="button">Salvar no Banco</button>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- Coluna Direita: Plano Atual e Planos Salvos -->
+    <section>
+      <div class="card">
+        <div class="print-only-header">
+          <h2 id="printTitle" style="margin:0 0 6px; font-size:1.3rem;">Plano de Aula</h2>
+          <div id="printMeta" style="font-size:0.9rem; color:#333;"></div>
+        </div>
+
+        <h2>Plano de Aula Atual</h2>
+        <div class="grid-2" style="margin-bottom:10px">
+          <label>
+            Data da aula
+            <input type="date" id="planDate" />
+          </label>
+          <label>
+            Tema / Objetivo principal
+            <input type="text" id="planTopic" placeholder="Ex: Interpretação de textos e vocabulário" />
+          </label>
+        </div>
+
+        <div class="plan-summary">
+          <div>
+            Tempo planejado: <strong id="plannedMinutes">0</strong> / <strong id="targetMinutes">50</strong> min
+          </div>
+          <div id="timeStatus" class="meta">Adicione atividades do banco ao lado.</div>
+        </div>
+
+        <div class="time-bar">
+          <div class="time-fill" id="timeFill"></div>
+        </div>
+
+        <div class="plan-steps" id="planSteps"></div>
+      </div>
+
+      <div class="card no-print">
+        <h2>Planos Salvos</h2>
+        <div class="saved-plans" id="savedPlansList"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = 'planejamento_escolar_v1';
+
+    const DEFAULT_STATE = {
+      classes: [
+        { id: 'c1', name: '1º Ano A', duration: 45 },
+        { id: 'c2', name: '3º Ano B', duration: 50 },
+        { id: 'c3', name: '6º Ano A', duration: 50 },
+        { id: 'c4', name: '9º Ano', duration: 50 }
+      ],
+      activities: [
+        { id: 'a1', title: 'Roda de conversa e revisão rápida', category: 'Aquecimento', duration: 10, materials: 'Quadro' },
+        { id: 'a2', title: 'Explicação guiada com exemplos', category: 'Conteúdo', duration: 15, materials: 'Slides ou cartazes' },
+        { id: 'a3', title: 'Exercício em duplas', category: 'Prática', duration: 15, materials: 'Folha impressa' },
+        { id: 'a4', title: 'Quiz / Jogo de revisão', category: 'Jogo/Dinâmica', duration: 10, materials: 'Cartões ou projetor' },
+        { id: 'a5', title: 'Ticket de saída (registro final)', category: 'Avaliação', duration: 5, materials: 'Caderno ou post-it' }
+      ],
+      currentPlan: {
+        id: null,
+        classId: 'c1',
+        duration: 45,
+        date: new Date().toISOString().slice(0, 10),
+        topic: '',
+        steps: []
+      },
+      savedPlans: []
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        return {
+          ...structuredClone(DEFAULT_STATE),
+          ...parsed,
+          currentPlan: { ...structuredClone(DEFAULT_STATE.currentPlan), ...(parsed.currentPlan || {}) }
+        };
+      } catch {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    let state = loadState();
+
+    function persist() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function uid(prefix = 'id') {
+      return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    function escapeHtml(str = '') {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderClasses() {
+      const select = document.getElementById('classSelect');
+      select.innerHTML = state.classes
+        .map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`)
+        .join('');
+
+      if (!state.classes.some(c => c.id === state.currentPlan.classId) && state.classes[0]) {
+        state.currentPlan.classId = state.classes[0].id;
+      }
+
+      select.value = state.currentPlan.classId;
+      document.getElementById('classDuration').value = state.currentPlan.duration;
+    }
+
+    function renderActivities() {
+      const q = document.getElementById('searchActivity').value.trim().toLowerCase();
+      const cat = document.getElementById('filterCategory').value;
+      const list = document.getElementById('activityList');
+
+      const filtered = state.activities.filter(a => {
+        const matchesCat = !cat || a.category === cat;
+        const matchesText = !q ||
+          a.title.toLowerCase().includes(q) ||
+          (a.materials || '').toLowerCase().includes(q);
+        return matchesCat && matchesText;
+      });
+
+      if (!filtered.length) {
+        list.innerHTML = '<div class="empty">Nenhuma atividade encontrada.</div>';
+        return;
+      }
+
+      list.innerHTML = filtered.map(a => `
+        <div class="activity-item">
+          <div>
+            <strong>${escapeHtml(a.title)}</strong>
+            <div class="meta">
+              <span class="badge">${escapeHtml(a.category)}</span>
+              ${a.duration} min
+              ${a.materials ? `• ${escapeHtml(a.materials)}` : ''}
+            </div>
+          </div>
+          <button class="sm primary" type="button" onclick="addActivityToPlan('${a.id}')">+ Plano</button>
+        </div>
+      `).join('');
+    }
+
+    function renderPlan() {
+      document.getElementById('planDate').value = state.currentPlan.date || '';
+      document.getElementById('planTopic').value = state.currentPlan.topic || '';
+
+      const stepsContainer = document.getElementById('planSteps');
+      const steps = state.currentPlan.steps || [];
+
+      if (!steps.length) {
+        stepsContainer.innerHTML = '<div class="empty">Seu plano ainda está vazio. Clique em <strong>+ Plano</strong> nas atividades ao lado.</div>';
+      } else {
+        stepsContainer.innerHTML = steps.map((s, idx) => `
+          <div class="step-card">
+            <div class="step-top">
+              <div>
+                <strong>${idx + 1}. ${escapeHtml(s.title)}</strong>
+                <div class="meta">
+                  <span class="badge">${escapeHtml(s.category)}</span>
+                  ${s.duration} min
+                  ${s.materials ? `• Materiais: ${escapeHtml(s.materials)}` : ''}
+                </div>
+              </div>
+              <div class="step-actions">
+                <button class="sm" type="button" onclick="moveStep(${idx}, -1)" ${idx === 0 ? 'disabled' : ''}>↑</button>
+                <button class="sm" type="button" onclick="moveStep(${idx}, 1)" ${idx === steps.length - 1 ? 'disabled' : ''}>↓</button>
+                <button class="sm danger" type="button" onclick="removeStep(${idx})">Remover</button>
+              </div>
+            </div>
+            <textarea class="step-notes" placeholder="Observações, adaptação para alunos ou comandos..." onchange="updateStepNotes(${idx}, this.value)">${escapeHtml(s.notes || '')}</textarea>
+          </div>
+        `).join('');
+      }
+
+      const planned = steps.reduce((sum, s) => sum + Number(s.duration || 0), 0);
+      const target = Number(state.currentPlan.duration || 50);
+      const pct = target > 0 ? Math.min(100, (planned / target) * 100) : 0;
+
+      document.getElementById('plannedMinutes').textContent = planned;
+      document.getElementById('targetMinutes').textContent = target;
+
+      const fill = document.getElementById('timeFill');
+      const status = document.getElementById('timeStatus');
+      fill.style.width = `${pct}%`;
+      fill.classList.remove('warn', 'over');
+
+      if (planned === 0) {
+        status.textContent = 'Adicione atividades do banco ao lado.';
+      } else if (planned < target - 5) {
+        status.textContent = `Faltam ${target - planned} min para completar a aula.`;
+      } else if (planned <= target + 5) {
+        status.textContent = 'Tempo bem ajustado à duração da aula.';
+      } else {
+        fill.classList.add('over');
+        status.textContent = `Excedeu em ${planned - target} min o tempo previsto.`;
+      }
+
+      const cls = state.classes.find(c => c.id === state.currentPlan.classId);
+      document.getElementById('printTitle').textContent =
+        state.currentPlan.topic ? `Plano de Aula — ${state.currentPlan.topic}` : 'Plano de Aula';
+      document.getElementById('printMeta').textContent =
+        `Turma: ${cls ? cls.name : ''} | Data: ${state.currentPlan.date || '-'} | Duração alvo: ${target} min | Planejado: ${planned} min`;
+    }
+
+    function renderSavedPlans() {
+      const container = document.getElementById('savedPlansList');
+      if (!state.savedPlans.length) {
+        container.innerHTML = '<span class="meta">Nenhum plano salvo ainda.</span>';
+        return;
+      }
+
+      container.innerHTML = state.savedPlans.map(p => {
+        const cls = state.classes.find(c => c.id === p.classId);
+        const label = `${p.date || 'Sem data'} • ${cls ? cls.name : 'Turma'} • ${p.topic || 'Sem tema'}`;
+        return `
+          <div class="plan-chip">
+            <button type="button" onclick="loadSavedPlan('${p.id}')">${escapeHtml(label)}</button>
+            <button type="button" title="Excluir" onclick="deleteSavedPlan('${p.id}')">✕</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function addActivityToPlan(actId) {
+      const act = state.activities.find(a => a.id === actId);
+      if (!act) return;
+      state.currentPlan.steps.push({
+        id: uid('step'),
+        title: act.title,
+        category: act.category,
+        duration: act.duration,
+        materials: act.materials || '',
+        notes: ''
+      });
+      persist();
+      renderPlan();
+    }
+
+    function moveStep(idx, dir) {
+      const target = idx + dir;
+      const steps = state.currentPlan.steps;
+      if (target < 0 || target >= steps.length) return;
+      const [item] = steps.splice(idx, 1);
+      steps.splice(target, 0, item);
+      persist();
+      renderPlan();
+    }
+
+    function removeStep(idx) {
+      state.currentPlan.steps.splice(idx, 1);
+      persist();
+      renderPlan();
+    }
+
+    function updateStepNotes(idx, value) {
+      if (!state.currentPlan.steps[idx]) return;
+      state.currentPlan.steps[idx].notes = value;
+      persist();
+    }
+
+    function loadSavedPlan(id) {
+      const found = state.savedPlans.find(p => p.id === id);
+      if (!found) return;
+      state.currentPlan = structuredClone(found);
+      persist();
+      renderClasses();
+      renderPlan();
+    }
+
+    function deleteSavedPlan(id) {
+      state.savedPlans = state.savedPlans.filter(p => p.id !== id);
+      persist();
+      renderSavedPlans();
+    }
+
+    // Eventos
+    document.getElementById('classSelect').addEventListener('change', e => {
+      const classId = e.target.value;
+      state.currentPlan.classId = classId;
+      const cls = state.classes.find(c => c.id === classId);
+      if (cls) {
+        state.currentPlan.duration = cls.duration;
+        document.getElementById('classDuration').value = cls.duration;
+      }
+      persist();
+      renderPlan();
+    });
+
+    document.getElementById('classDuration').addEventListener('change', e => {
+      state.currentPlan.duration = Math.max(15, Number(e.target.value) || 50);
+      persist();
+      renderPlan();
+    });
+
+    document.getElementById('planDate').addEventListener('change', e => {
+      state.currentPlan.date = e.target.value;
+      persist();
+      renderPlan();
+    });
+
+    document.getElementById('planTopic').addEventListener('input', e => {
+      state.currentPlan.topic = e.target.value;
+      persist();
+      renderPlan();
+    });
+
+    document.getElementById('btnAddClass').addEventListener('click', () => {
+      const name = document.getElementById('newClassName').value.trim();
+      const duration = Math.max(15, Number(document.getElementById('newClassDuration').value) || 50);
+      if (!name) return alert('Informe o nome da turma.');
+      const newCls = { id: uid('c'), name, duration };
+      state.classes.push(newCls);
+      state.currentPlan.classId = newCls.id;
+      state.currentPlan.duration = duration;
+      document.getElementById('newClassName').value = '';
+      persist();
+      renderClasses();
+      renderPlan();
+    });
+
+    document.getElementById('btnAddActivity').addEventListener('click', () => {
+      const title = document.getElementById('actTitle').value.trim();
+      const category = document.getElementById('actCategory').value;
+      const duration = Math.max(5, Number(document.getElementById('actDuration').value) || 15);
+      const materials = document.getElementById('actMaterials').value.trim();
+      if (!title) return alert('Informe o título da atividade.');
+      state.activities.unshift({ id: uid('a'), title, category, duration, materials });
+      document.getElementById('actTitle').value = '';
+      document.getElementById('actMaterials').value = '';
+      persist();
+      renderActivities();
+    });
+
+    document.getElementById('searchActivity').addEventListener('input', renderActivities);
+    document.getElementById('filterCategory').addEventListener('change', renderActivities);
+
+    document.getElementById('btnNewPlan').addEventListener('click', () => {
+      const cls = state.classes.find(c => c.id === state.currentPlan.classId) || state.classes[0];
+      state.currentPlan = {
+        id: null,
+        classId: cls ? cls.id : '',
+        duration: cls ? cls.duration : 50,
+        date: new Date().toISOString().slice(0, 10),
+        topic: '',
+        steps: []
+      };
+      persist();
+      renderClasses();
+      renderPlan();
+    });
+
+    document.getElementById('btnSavePlan').addEventListener('click', () => {
+      const snapshot = structuredClone(state.currentPlan);
+      if (!snapshot.id) snapshot.id = uid('plan');
+      state.currentPlan.id = snapshot.id;
+
+      const idx = state.savedPlans.findIndex(p => p.id === snapshot.id);
+      if (idx >= 0) state.savedPlans[idx] = snapshot;
+      else state.savedPlans.unshift(snapshot);
+
+      persist();
+      renderSavedPlans();
+      alert('Plano salvo com sucesso!');
+    });
+
+    document.getElementById('btnPrint').addEventListener('click', () => {
+      renderPlan();
+      window.print();
+    });
+
+    // Exportar Backup JSON
+    document.getElementById('btnExportBackup').addEventListener('click', () => {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        version: 1,
+        data: state
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const today = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `backup-planejamentos-${today}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // Importar Backup JSON
+    const backupInput = document.getElementById('inputBackupFile');
+    document.getElementById('btnImportBackup').addEventListener('click', () => {
+      backupInput.value = '';
+      backupInput.click();
+    });
+
+    backupInput.addEventListener('change', async e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        const importedState = parsed.data && typeof parsed.data === 'object' ? parsed.data : parsed;
+
+        if (!Array.isArray(importedState.classes) || !Array.isArray(importedState.activities)) {
+          throw new Error('Estrutura de backup inválida.');
+        }
+
+        const ok = confirm('Isso substituirá as turmas, atividades e planos atuais pelos dados do backup. Deseja continuar?');
+        if (!ok) return;
+
+        state = {
+          ...structuredClone(DEFAULT_STATE),
+          ...importedState,
+          currentPlan: {
+            ...structuredClone(DEFAULT_STATE.currentPlan),
+            ...(importedState.currentPlan || {})
+          }
+        };
+        persist();
+        renderClasses();
+        renderActivities();
+        renderPlan();
+        renderSavedPlans();
+        alert('Backup importado com sucesso!');
+      } catch (err) {
+        alert(`Não foi possível importar o backup: ${err.message}`);
+      }
+    });
+
+    // Inicialização
+    renderClasses();
+    renderActivities();
+    renderPlan();
+    renderSavedPlans();
+  </script>
+</body>
+</html>
