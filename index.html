@@ -191,6 +191,19 @@
       margin-right: 4px;
     }
 
+    .due-tag {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      background: #f3f4f6;
+      color: #374151;
+      margin-left: 4px;
+    }
+    .due-tag.soon { background: #fef3c7; color: #b45309; }
+    .due-tag.late { background: #fee2e2; color: #b91c1c; }
+
     .time-bar {
       background: #e5e7eb;
       border-radius: 999px;
@@ -232,6 +245,9 @@
       background: #fff;
     }
 
+    .step-card.is-soon { border-left-color: var(--warn); }
+    .step-card.is-late { border-left-color: var(--danger); }
+
     .step-top {
       display: flex;
       justify-content: space-between;
@@ -240,7 +256,12 @@
       flex-wrap: wrap;
     }
 
-    .step-actions { display: flex; gap: 6px; }
+    .step-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+
+    .step-due {
+      padding: 4px 8px;
+      font-size: 0.8rem;
+    }
 
     .step-notes {
       width: 100%;
@@ -299,7 +320,7 @@
     .print-only-header { display: none; }
 
     @media print {
-      header, .left-col, .no-print, .step-actions { display: none !important; }
+      header, .left-col, .no-print, .step-actions, .step-due { display: none !important; }
       body { background: #fff; }
       .container { display: block; max-width: 100%; margin: 0; padding: 0; }
       .card { box-shadow: none; border: none; padding: 0; }
@@ -318,6 +339,7 @@
   <header>
     <h1>📘 Planejamento Escolar</h1>
     <div class="toolbar">
+      <button id="btnSchoolDemo" type="button">Demo Bimestral</button>
       <button class="accent" id="btnExportBackup" type="button">Exportar Backup</button>
       <button id="btnImportBackup" type="button">Importar Backup</button>
       <input type="file" id="inputBackupFile" accept="application/json,.json" style="display:none" />
@@ -465,6 +487,21 @@
       savedPlans: []
     };
 
+    function offsetISO(days = 0) {
+      const d = new Date();
+      d.setDate(d.getDate() + days);
+      return d.toISOString().slice(0, 10);
+    }
+
+    function getDueMeta(dueDate) {
+      if (!dueDate) return { label: '', cls: '', cardCls: '' };
+      const today = offsetISO(0);
+      const soonLimit = offsetISO(2);
+      if (dueDate < today) return { label: `Prazo vencido: ${dueDate}`, cls: 'late', cardCls: 'is-late' };
+      if (dueDate <= soonLimit) return { label: `Prazo próximo: ${dueDate}`, cls: 'soon', cardCls: 'is-soon' };
+      return { label: `Prazo: ${dueDate}`, cls: '', cardCls: '' };
+    }
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -555,26 +592,31 @@
       if (!steps.length) {
         stepsContainer.innerHTML = '<div class="empty">Seu plano ainda está vazio. Clique em <strong>+ Plano</strong> nas atividades ao lado.</div>';
       } else {
-        stepsContainer.innerHTML = steps.map((s, idx) => `
-          <div class="step-card">
-            <div class="step-top">
-              <div>
-                <strong>${idx + 1}. ${escapeHtml(s.title)}</strong>
-                <div class="meta">
-                  <span class="badge">${escapeHtml(s.category)}</span>
-                  ${s.duration} min
-                  ${s.materials ? `• Materiais: ${escapeHtml(s.materials)}` : ''}
+        stepsContainer.innerHTML = steps.map((s, idx) => {
+          const due = getDueMeta(s.dueDate);
+          return `
+            <div class="step-card ${due.cardCls}">
+              <div class="step-top">
+                <div>
+                  <strong>${idx + 1}. ${escapeHtml(s.title)}</strong>
+                  <div class="meta">
+                    <span class="badge">${escapeHtml(s.category)}</span>
+                    ${s.duration} min
+                    ${s.materials ? `• Materiais: ${escapeHtml(s.materials)}` : ''}
+                    ${due.label ? `<span class="due-tag ${due.cls}">${escapeHtml(due.label)}</span>` : ''}
+                  </div>
+                </div>
+                <div class="step-actions">
+                  <input class="step-due" type="date" title="Prazo da etapa" value="${escapeHtml(s.dueDate || '')}" onchange="updateStepDueDate(${idx}, this.value)" />
+                  <button class="sm" type="button" onclick="moveStep(${idx}, -1)" ${idx === 0 ? 'disabled' : ''}>↑</button>
+                  <button class="sm" type="button" onclick="moveStep(${idx}, 1)" ${idx === steps.length - 1 ? 'disabled' : ''}>↓</button>
+                  <button class="sm danger" type="button" onclick="removeStep(${idx})">Remover</button>
                 </div>
               </div>
-              <div class="step-actions">
-                <button class="sm" type="button" onclick="moveStep(${idx}, -1)" ${idx === 0 ? 'disabled' : ''}>↑</button>
-                <button class="sm" type="button" onclick="moveStep(${idx}, 1)" ${idx === steps.length - 1 ? 'disabled' : ''}>↓</button>
-                <button class="sm danger" type="button" onclick="removeStep(${idx})">Remover</button>
-              </div>
+              <textarea class="step-notes" placeholder="Observações, adaptação para alunos ou comandos..." onchange="updateStepNotes(${idx}, this.value)">${escapeHtml(s.notes || '')}</textarea>
             </div>
-            <textarea class="step-notes" placeholder="Observações, adaptação para alunos ou comandos..." onchange="updateStepNotes(${idx}, this.value)">${escapeHtml(s.notes || '')}</textarea>
-          </div>
-        `).join('');
+          `;
+        }).join('');
       }
 
       const planned = steps.reduce((sum, s) => sum + Number(s.duration || 0), 0);
@@ -635,6 +677,7 @@
         category: act.category,
         duration: act.duration,
         materials: act.materials || '',
+        dueDate: state.currentPlan.date || '',
         notes: ''
       });
       persist();
@@ -653,6 +696,13 @@
 
     function removeStep(idx) {
       state.currentPlan.steps.splice(idx, 1);
+      persist();
+      renderPlan();
+    }
+
+    function updateStepDueDate(idx, value) {
+      if (!state.currentPlan.steps[idx]) return;
+      state.currentPlan.steps[idx].dueDate = value;
       persist();
       renderPlan();
     }
@@ -678,7 +728,56 @@
       renderSavedPlans();
     }
 
+    function loadSchoolDemo() {
+      const demoClass = state.classes.find(c => /3º|5º|6º/i.test(c.name)) || state.classes[0];
+      const classId = demoClass ? demoClass.id : 'c1';
+      const duration = demoClass ? Number(demoClass.duration || 50) : 50;
+
+      state.currentPlan = {
+        id: null,
+        classId,
+        duration,
+        date: offsetISO(5),
+        topic: 'Fechamento Bimestral — Prazos da Turma',
+        steps: [
+          {
+            id: uid('step'),
+            title: 'Conferência de atividades e provas impressas',
+            category: 'Aquecimento',
+            duration: 10,
+            materials: 'Cópias + gabarito',
+            dueDate: offsetISO(-1),
+            notes: 'Prazo da turma: conferir antes da aula.'
+          },
+          {
+            id: uid('step'),
+            title: 'Aplicação da avaliação / recuperação paralela',
+            category: 'Avaliação',
+            duration: 25,
+            materials: 'Caderno / folha avaliativa',
+            dueDate: offsetISO(2),
+            notes: 'Prazo da turma: registrar ausências e adaptações.'
+          },
+          {
+            id: uid('step'),
+            title: 'Lançamento de notas e fechamento no diário',
+            category: 'Prática',
+            duration: 15,
+            materials: 'Diário de classe',
+            dueDate: offsetISO(5),
+            notes: 'Prazo final do bimestre para conselho.'
+          }
+        ]
+      };
+
+      persist();
+      renderClasses();
+      renderPlan();
+    }
+
     // Eventos
+    document.getElementById('btnSchoolDemo').addEventListener('click', loadSchoolDemo);
+
     document.getElementById('classSelect').addEventListener('change', e => {
       const classId = e.target.value;
       state.currentPlan.classId = classId;
@@ -827,15 +926,3 @@
         renderSavedPlans();
         alert('Backup importado com sucesso!');
       } catch (err) {
-        alert(`Não foi possível importar o backup: ${err.message}`);
-      }
-    });
-
-    // Inicialização
-    renderClasses();
-    renderActivities();
-    renderPlan();
-    renderSavedPlans();
-  </script>
-</body>
-</html>
