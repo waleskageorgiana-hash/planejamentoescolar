@@ -107,7 +107,7 @@
     .container {
       max-width: 1320px;
       margin: 20px auto;
-      padding: 0 16px 40px;
+      padding: 0 16px 24px;
       display: grid;
       grid-template-columns: 360px 1fr;
       gap: 18px;
@@ -139,6 +139,16 @@
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 10px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 720px) {
+      .grid-3 { grid-template-columns: 1fr; }
     }
 
     label {
@@ -295,11 +305,31 @@
       color: var(--primary);
     }
 
+    footer {
+      max-width: 1320px;
+      margin: 0 auto 36px;
+      padding: 0 16px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    footer code {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 1px 5px;
+      color: var(--text);
+    }
+
     /* Impressão */
     .print-only-header { display: none; }
 
     @media print {
-      header, .left-col, .no-print, .step-actions { display: none !important; }
+      header, .left-col, .no-print, .step-actions, footer { display: none !important; }
       body { background: #fff; }
       .container { display: block; max-width: 100%; margin: 0; padding: 0; }
       .card { box-shadow: none; border: none; padding: 0; }
@@ -405,7 +435,7 @@
         </div>
 
         <h2>Plano de Aula Atual</h2>
-        <div class="grid-2" style="margin-bottom:10px">
+        <div class="grid-3" style="margin-bottom:10px">
           <label>
             Data da aula
             <input type="date" id="planDate" />
@@ -413,6 +443,10 @@
           <label>
             Tema / Objetivo principal
             <input type="text" id="planTopic" placeholder="Ex: Interpretação de textos e vocabulário" />
+          </label>
+          <label>
+            BNCC / Habilidade (opcional)
+            <input type="text" id="planBncc" placeholder="Ex: EF05LP01 / EF05LI05" />
           </label>
         </div>
 
@@ -437,6 +471,11 @@
     </section>
   </main>
 
+  <footer>
+    <span>Persistência local em <code>localStorage</code> (<code>planejamento_escolar_v1</code>) • Backup portável em <code>JSON</code></span>
+    <span>Arquitetura estática • Pronta para evoluir para base compartilhada</span>
+  </footer>
+
   <script>
     const STORAGE_KEY = 'planejamento_escolar_v1';
 
@@ -460,23 +499,29 @@
         duration: 45,
         date: new Date().toISOString().slice(0, 10),
         topic: '',
+        bncc: '',
         steps: []
       },
       savedPlans: []
     };
 
+    function cloneDefaultState() {
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return structuredClone(DEFAULT_STATE);
+        if (!raw) return cloneDefaultState();
         const parsed = JSON.parse(raw);
+        const base = cloneDefaultState();
         return {
-          ...structuredClone(DEFAULT_STATE),
+          ...base,
           ...parsed,
-          currentPlan: { ...structuredClone(DEFAULT_STATE.currentPlan), ...(parsed.currentPlan || {}) }
+          currentPlan: { ...base.currentPlan, ...(parsed.currentPlan || {}) }
         };
       } catch {
-        return structuredClone(DEFAULT_STATE);
+        return cloneDefaultState();
       }
     }
 
@@ -548,6 +593,7 @@
     function renderPlan() {
       document.getElementById('planDate').value = state.currentPlan.date || '';
       document.getElementById('planTopic').value = state.currentPlan.topic || '';
+      document.getElementById('planBncc').value = state.currentPlan.bncc || '';
 
       const stepsContainer = document.getElementById('planSteps');
       const steps = state.currentPlan.steps || [];
@@ -601,10 +647,11 @@
       }
 
       const cls = state.classes.find(c => c.id === state.currentPlan.classId);
+      const bnccText = state.currentPlan.bncc ? ` | BNCC: ${state.currentPlan.bncc}` : '';
       document.getElementById('printTitle').textContent =
         state.currentPlan.topic ? `Plano de Aula — ${state.currentPlan.topic}` : 'Plano de Aula';
       document.getElementById('printMeta').textContent =
-        `Turma: ${cls ? cls.name : ''} | Data: ${state.currentPlan.date || '-'} | Duração alvo: ${target} min | Planejado: ${planned} min`;
+        `Turma: ${cls ? cls.name : ''} | Data: ${state.currentPlan.date || '-'}${bnccText} | Duração alvo: ${target} min | Planejado: ${planned} min`;
     }
 
     function renderSavedPlans() {
@@ -666,7 +713,8 @@
     function loadSavedPlan(id) {
       const found = state.savedPlans.find(p => p.id === id);
       if (!found) return;
-      state.currentPlan = structuredClone(found);
+      state.currentPlan = JSON.parse(JSON.stringify(found));
+      if (typeof state.currentPlan.bncc !== 'string') state.currentPlan.bncc = '';
       persist();
       renderClasses();
       renderPlan();
@@ -709,6 +757,12 @@
       renderPlan();
     });
 
+    document.getElementById('planBncc').addEventListener('input', e => {
+      state.currentPlan.bncc = e.target.value;
+      persist();
+      renderPlan();
+    });
+
     document.getElementById('btnAddClass').addEventListener('click', () => {
       const name = document.getElementById('newClassName').value.trim();
       const duration = Math.max(15, Number(document.getElementById('newClassDuration').value) || 50);
@@ -747,6 +801,7 @@
         duration: cls ? cls.duration : 50,
         date: new Date().toISOString().slice(0, 10),
         topic: '',
+        bncc: '',
         steps: []
       };
       persist();
@@ -755,7 +810,7 @@
     });
 
     document.getElementById('btnSavePlan').addEventListener('click', () => {
-      const snapshot = structuredClone(state.currentPlan);
+      const snapshot = JSON.parse(JSON.stringify(state.currentPlan));
       if (!snapshot.id) snapshot.id = uid('plan');
       state.currentPlan.id = snapshot.id;
 
@@ -812,11 +867,12 @@
         const ok = confirm('Isso substituirá as turmas, atividades e planos atuais pelos dados do backup. Deseja continuar?');
         if (!ok) return;
 
+        const base = cloneDefaultState();
         state = {
-          ...structuredClone(DEFAULT_STATE),
+          ...base,
           ...importedState,
           currentPlan: {
-            ...structuredClone(DEFAULT_STATE.currentPlan),
+            ...base.currentPlan,
             ...(importedState.currentPlan || {})
           }
         };
